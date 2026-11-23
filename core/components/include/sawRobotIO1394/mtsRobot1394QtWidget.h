@@ -19,8 +19,9 @@ http://www.cisst.org/cisst/license.txt.
 #ifndef _mtsRobot1394QtWidget_h
 #define _mtsRobot1394QtWidget_h
 
-#include <cisstVectorQt/vctQtWidgetDynamicVector.h>
-#include <cisstVectorQt/vctPlot2DOpenGLQtWidget.h>
+#include <EigenQt/VectorEditor>
+#include <EigenQt/VectorView>
+#include <EigenQt/Plot2DWidget>
 #include <cisstMultiTask/mtsIntervalStatisticsQtWidget.h>
 #include <cisstMultiTask/mtsComponent.h>
 #include <cisstParameterTypes/prmStateJoint.h>
@@ -204,36 +205,36 @@ private:
     // GUI: timing
     mtsIntervalStatisticsQtWidget * QMIntervalStatistics;
 
-    vctQtWidgetDynamicVectorBoolWrite * QVWActuatorCurrentEnableEach;
-    vctQtWidgetDynamicVectorDoubleWrite * QVWActuatorCurrentSpinBox;
-    vctQtWidgetDynamicVectorDoubleWrite * QVWActuatorCurrentSlider;
-    vctQtWidgetDynamicVectorDoubleRead * QVRActuatorCurrentFeedback;
-    vctQtWidgetDynamicVectorDoubleRead * QVRActuatorPosition;
-    vctQtWidgetDynamicVectorDoubleRead * QVRActuatorVelocity;
-    vctQtWidgetDynamicVectorDoubleRead * QVRPotVolts;
-    vctQtWidgetDynamicVectorDoubleRead * QVRPotPosition;
-    vctQtWidgetDynamicVectorDoubleRead * QVRActuatorAmpTemperature;
+    EigenQt::VectorEditor * QVWActuatorCurrentEnableEach;
+    EigenQt::VectorEditor * QVWActuatorCurrentSpinBox;
+    EigenQt::VectorEditor * QVWActuatorCurrentSlider;
+    EigenQt::VectorView * QVRActuatorCurrentFeedback;
+    EigenQt::VectorView * QVRActuatorPosition;
+    EigenQt::VectorView * QVRActuatorVelocity;
+    EigenQt::VectorView * QVRPotVolts;
+    EigenQt::VectorView * QVRPotPosition;
+    EigenQt::VectorView * QVRActuatorAmpTemperature;
 
     // Brakes
     QPushButton * QPBBrakeRelease;
     QPushButton * QPBBrakeEngage;
-    vctQtWidgetDynamicVectorBoolWrite * QVWBrakeCurrentEnableEach;
-    vctQtWidgetDynamicVectorDoubleRead * QVRBrakeCurrentCommand;
-    vctQtWidgetDynamicVectorDoubleRead * QVRBrakeCurrentFeedback;
-    vctQtWidgetDynamicVectorDoubleRead * QVRBrakeAmpTemperature;
+    EigenQt::VectorEditor * QVWBrakeCurrentEnableEach;
+    EigenQt::VectorView * QVRBrakeCurrentCommand;
+    EigenQt::VectorView * QVRBrakeCurrentFeedback;
+    EigenQt::VectorView * QVRBrakeAmpTemperature;
 
     // SUJ-Si
-    vctQtWidgetDynamicVectorDoubleRead * QVRSUJSiPrimaryVoltage;
-    vctQtWidgetDynamicVectorDoubleRead * QVRSUJSiSecondaryVoltage;
+    EigenQt::VectorView * QVRSUJSiPrimaryVoltage;
+    EigenQt::VectorView * QVRSUJSiSecondaryVoltage;
 
     // Plot area
     QSpinBox * QSBPlotIndex;
-    vctPlot2DOpenGLQtWidget * QPlot;
+    EigenQt::Plot2DWidget * QPlot;
     QSignalMapper * PlotSignalMapper;
-    vctPlot2DBase::Signal * PlotSignals[3];
+    EigenQt::Plot2D::Signal * PlotSignals[3];
     bool PlotVisibleSignals[3];
     QCheckBox * PlotCheckBoxes[3];
-    vctPlot2DBase::Scale * PlotScale;
+    EigenQt::Plot2D::Scale * PlotScale;
     size_t PlotIndex;
 
     QLabel * QLAmpStatus;

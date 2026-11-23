@@ -38,7 +38,7 @@ http://www.cisst.org/cisst/license.txt.
 #include <cisstMultiTask/mtsInterfaceRequired.h>
 #include <cisstOSAbstraction/osaTime.h>
 #include <cisstParameterTypes/prmConfigurationJoint.h>
-#include <cisstVectorQt/vctPlot2DOpenGLQtWidget.h>
+#include <EigenQt/Plot2DWidget>
 
 CMN_IMPLEMENT_SERVICES_DERIVED_ONEARG(mtsRobot1394QtWidget, mtsComponent, mtsComponentConstructorNameAndUInt)
 
@@ -119,8 +119,8 @@ void mtsRobot1394QtWidget::Startup(void)
     } else {
         // convert to mA
         actuatorCurrentMax *= 1000.0;
-        QVWActuatorCurrentSpinBox->SetRange(-actuatorCurrentMax, actuatorCurrentMax);
-        QVWActuatorCurrentSlider->SetRange(-actuatorCurrentMax, actuatorCurrentMax);
+        QVWActuatorCurrentSpinBox->setRange(-actuatorCurrentMax, actuatorCurrentMax);
+        QVWActuatorCurrentSlider->setRange(-actuatorCurrentMax, actuatorCurrentMax);
     }
 
     prmConfigurationJoint jointConfig;
@@ -206,12 +206,12 @@ void mtsRobot1394QtWidget::SlotEnableAll(bool toggle)
     if (NumberOfActuators != 0) {
         Eigen::ArrayX<bool> allEnable = Eigen::ArrayX<bool>(NumberOfActuators);
         allEnable.fill(toggle);
-        QVWActuatorCurrentEnableEach->SetValue(allEnable);
+        QVWActuatorCurrentEnableEach->setValue(allEnable);
     }
     if (NumberOfBrakes != 0) {
         Eigen::ArrayX<bool> allEnable = Eigen::ArrayX<bool>(NumberOfBrakes);
         allEnable.fill(toggle);
-        QVWBrakeCurrentEnableEach->SetValue(allEnable);
+        QVWBrakeCurrentEnableEach->setValue(allEnable);
     }
 
     // set all current to 0
@@ -274,21 +274,21 @@ void mtsRobot1394QtWidget::SlotResetCurrentAll(void)
     Eigen::VectorXd cmdCurA = Eigen::VectorXd::Zero(NumberOfActuators);
     Robot.SetActuatorCurrent(cmdCurA);
     // update GUI
-    QVWActuatorCurrentSpinBox->SetValue(cmdCurA);
-    QVWActuatorCurrentSlider->SetValue(cmdCurA);
+    QVWActuatorCurrentSpinBox->setValue(cmdCurA);
+    QVWActuatorCurrentSlider->setValue(cmdCurA);
 }
 
 void mtsRobot1394QtWidget::SlotActuatorAmpEnable(void)
 {
     ActuatorAmpEnable.resize(NumberOfActuators);
-    QVWActuatorCurrentEnableEach->GetValue(ActuatorAmpEnable.matrix());
+    QVWActuatorCurrentEnableEach->readValues(ActuatorAmpEnable);
     Robot.SetActuatorAmpEnable(ActuatorAmpEnable);
 }
 
 void mtsRobot1394QtWidget::SlotBrakeAmpEnable(void)
 {
     BrakeAmpEnable.resize(NumberOfBrakes);
-    QVWBrakeCurrentEnableEach->GetValue(BrakeAmpEnable.matrix());
+    QVWBrakeCurrentEnableEach->readValues(BrakeAmpEnable);
     Robot.SetBrakeAmpEnable(BrakeAmpEnable);
 }
 
@@ -297,8 +297,8 @@ void mtsRobot1394QtWidget::SlotActuatorCurrentValueChanged()
     Eigen::VectorXd cmdCurmA(NumberOfActuators);
     Eigen::VectorXd cmdCurA(NumberOfActuators);
     // get value from GUI
-    QVWActuatorCurrentSpinBox->GetValue(cmdCurmA);
-    QVWActuatorCurrentSlider->SetValue(cmdCurmA);
+    QVWActuatorCurrentSpinBox->readValues(cmdCurmA);
+    QVWActuatorCurrentSlider->setValue(cmdCurmA);
     // convert to amps and apply
     cmdCurA = cmdCurmA / 1000.0;
     Robot.SetActuatorCurrent(cmdCurA);
@@ -309,8 +309,8 @@ void mtsRobot1394QtWidget::SlotSliderActuatorCurrentValueChanged()
     Eigen::VectorXd cmdCurmA(NumberOfActuators);
     Eigen::VectorXd cmdCurA(NumberOfActuators);
     // get value from GUI
-    QVWActuatorCurrentSlider->GetValue(cmdCurmA);
-    QVWActuatorCurrentSpinBox->SetValue(cmdCurmA);
+    QVWActuatorCurrentSlider->readValues(cmdCurmA);
+    QVWActuatorCurrentSpinBox->setValue(cmdCurmA);
     // convert to amps and apply
     cmdCurA = cmdCurmA / 1000.0;
     Robot.SetActuatorCurrent(cmdCurA);
@@ -435,36 +435,36 @@ void mtsRobot1394QtWidget::timerEvent(QTimerEvent * CMN_UNUSED(event))
     if (isValid && !DirectControl) {
         Robot.GetActuatorRequestedCurrent(ActuatorRequestedCurrent);
         ActuatorRequestedCurrent *= 1000.0; // got A, need mA for display
-        QVWActuatorCurrentSpinBox->SetValue(ActuatorRequestedCurrent);
-        QVWActuatorCurrentSlider->SetValue(ActuatorRequestedCurrent);
+        QVWActuatorCurrentSpinBox->setValue(ActuatorRequestedCurrent);
+        QVWActuatorCurrentSlider->setValue(ActuatorRequestedCurrent);
     }
 
     QMIntervalStatistics->SetValue(IntervalStatistics);
     if (PlotMode) {
         Robot.measured_js(ActuatorStateJoint);
-        PlotSignals[0]->AppendPoint(Eigen::Vector2d(ActuatorStateJoint.Timestamp(),
+        PlotSignals[0]->appendPoint(Eigen::Vector2d(ActuatorStateJoint.Timestamp(),
                                          ActuatorStateJoint.Position()[PlotIndex] * UnitFactor[PlotIndex]));
         Robot.pot_measured_js(PotentiometersPosition);
-        PlotSignals[1]->AppendPoint(Eigen::Vector2d(PotentiometersPosition.Timestamp(),
+        PlotSignals[1]->appendPoint(Eigen::Vector2d(PotentiometersPosition.Timestamp(),
                                          PotentiometersPosition.Position()[PlotIndex] * UnitFactor[PlotIndex]));
         QPlot->update();
     } else {
         if (NumberOfActuators != 0) {
-            QVRActuatorPosition->SetValue(ActuatorStateJoint.Position());
-            QVRActuatorVelocity->SetValue(ActuatorStateJoint.Velocity());
-            QVRPotVolts->SetValue(PotentiometersVolts);
-            QVRPotPosition->SetValue(PotentiometersPosition.Position());
-            QVRActuatorCurrentFeedback->SetValue(ActuatorFeedbackCurrent);
-            QVRActuatorAmpTemperature->SetValue(ActuatorAmpTemperature);
+            QVRActuatorPosition->setValue(ActuatorStateJoint.Position());
+            QVRActuatorVelocity->setValue(ActuatorStateJoint.Velocity());
+            QVRPotVolts->setValue(PotentiometersVolts);
+            QVRPotPosition->setValue(PotentiometersPosition.Position());
+            QVRActuatorCurrentFeedback->setValue(ActuatorFeedbackCurrent);
+            QVRActuatorAmpTemperature->setValue(ActuatorAmpTemperature);
         }
         if (NumberOfBrakes != 0) {
-            QVRBrakeCurrentCommand->SetValue(BrakeRequestedCurrent);
-            QVRBrakeCurrentFeedback->SetValue(BrakeFeedbackCurrent);
-            QVRBrakeAmpTemperature->SetValue(BrakeAmpTemperature);
+            QVRBrakeCurrentCommand->setValue(BrakeRequestedCurrent);
+            QVRBrakeCurrentFeedback->setValue(BrakeFeedbackCurrent);
+            QVRBrakeAmpTemperature->setValue(BrakeAmpTemperature);
         }
         if (NumberOfSUJSiJoints != 0) {
-            QVRSUJSiPrimaryVoltage->SetValue(SUJSiPrimaryVoltage.Position());
-            QVRSUJSiSecondaryVoltage->SetValue(SUJSiSecondaryVoltage.Position());
+            QVRSUJSiPrimaryVoltage->setValue(SUJSiPrimaryVoltage.Position());
+            QVRSUJSiSecondaryVoltage->setValue(SUJSiSecondaryVoltage.Position());
         }
     }
 
@@ -705,51 +705,51 @@ void mtsRobot1394QtWidget::setupUi(void)
         Eigen::VectorXd defaultCurrent = Eigen::VectorXd::Zero(NumberOfActuators);
 
         textLayout->addWidget(new QLabel("Actuator power"), row, 0);
-        QVWActuatorCurrentEnableEach = new vctQtWidgetDynamicVectorBoolWrite();
-        QVWActuatorCurrentEnableEach->SetValue(defaultEnable);
+        QVWActuatorCurrentEnableEach = new EigenQt::VectorEditor();
+        QVWActuatorCurrentEnableEach->setValue(defaultEnable);
         textLayout->addWidget(QVWActuatorCurrentEnableEach, row, 1);
         row++;
 
         textLayout->addWidget(new QLabel("Desired current (mA)"), row, 0);
-        QVWActuatorCurrentSpinBox = new vctQtWidgetDynamicVectorDoubleWrite(vctQtWidgetDynamicVectorDoubleWrite::SPINBOX_WIDGET);
-        QVWActuatorCurrentSpinBox->SetValue(defaultCurrent);
+        QVWActuatorCurrentSpinBox = new EigenQt::VectorEditor(EigenQt::VectorEditor::SpinBox);
+        QVWActuatorCurrentSpinBox->setValue(defaultCurrent);
         textLayout->addWidget(QVWActuatorCurrentSpinBox, row, 1);
         row++;
 
         QPBResetCurrentAll = new QPushButton("Reset current");
         textLayout->addWidget(QPBResetCurrentAll, row, 0);
-        QVWActuatorCurrentSlider = new vctQtWidgetDynamicVectorDoubleWrite(vctQtWidgetDynamicVectorDoubleWrite::SLIDER_WIDGET);
-        QVWActuatorCurrentSlider->SetValue(defaultCurrent);
+        QVWActuatorCurrentSlider = new EigenQt::VectorEditor(EigenQt::VectorEditor::Slider);
+        QVWActuatorCurrentSlider->setValue(defaultCurrent);
         textLayout->addWidget(QVWActuatorCurrentSlider, row, 1);
         row++;
 
         textLayout->addWidget(new QLabel("Current feedback (mA)"), row, 0);
-        QVRActuatorCurrentFeedback = new vctQtWidgetDynamicVectorDoubleRead();
+        QVRActuatorCurrentFeedback = new EigenQt::VectorView();
         textLayout->addWidget(QVRActuatorCurrentFeedback, row, 1);
         row++;
 
         textLayout->addWidget(new QLabel("Actuator position (deg|mm)"), row, 0);
-        QVRActuatorPosition = new vctQtWidgetDynamicVectorDoubleRead();
+        QVRActuatorPosition = new EigenQt::VectorView();
         textLayout->addWidget(QVRActuatorPosition, row, 1);
         row++;
 
         textLayout->addWidget(new QLabel("Actuator velocity (deg/s)"), row, 0);
-        QVRActuatorVelocity = new vctQtWidgetDynamicVectorDoubleRead();
+        QVRActuatorVelocity = new EigenQt::VectorView();
         textLayout->addWidget(QVRActuatorVelocity, row, 1);
         row++;
 
         textLayout->addWidget(new QLabel("Analog inputs (V)"), row, 0);
-        QVRPotVolts = new vctQtWidgetDynamicVectorDoubleRead();
+        QVRPotVolts = new EigenQt::VectorView();
         textLayout->addWidget(QVRPotVolts, row, 1);
         row++;
 
         textLayout->addWidget(new QLabel("Potentiometer (deg|mm)"), row, 0);
-        QVRPotPosition = new vctQtWidgetDynamicVectorDoubleRead();
+        QVRPotPosition = new EigenQt::VectorView();
         textLayout->addWidget(QVRPotPosition, row, 1);
         row++;
 
         textLayout->addWidget(new QLabel("Amp temperature (C)"), row, 0);
-        QVRActuatorAmpTemperature = new vctQtWidgetDynamicVectorDoubleRead();
+        QVRActuatorAmpTemperature = new EigenQt::VectorView();
         textLayout->addWidget(QVRActuatorAmpTemperature, row, 1);
         row++;
     }
@@ -769,35 +769,35 @@ void mtsRobot1394QtWidget::setupUi(void)
         row++;
 
         textLayout->addWidget(new QLabel("Brake power"), row, 0);
-        QVWBrakeCurrentEnableEach = new vctQtWidgetDynamicVectorBoolWrite();
-        QVWBrakeCurrentEnableEach->SetValue(defaultEnable);
+        QVWBrakeCurrentEnableEach = new EigenQt::VectorEditor();
+        QVWBrakeCurrentEnableEach->setValue(defaultEnable);
         textLayout->addWidget(QVWBrakeCurrentEnableEach, row, 1);
         row++;
 
         textLayout->addWidget(new QLabel("Current desired (mA)"), row, 0);
-        QVRBrakeCurrentCommand = new vctQtWidgetDynamicVectorDoubleRead();
+        QVRBrakeCurrentCommand = new EigenQt::VectorView();
         textLayout->addWidget(QVRBrakeCurrentCommand, row, 1);
         row++;
 
         textLayout->addWidget(new QLabel("Current feedback (mA)"), row, 0);
-        QVRBrakeCurrentFeedback = new vctQtWidgetDynamicVectorDoubleRead();
+        QVRBrakeCurrentFeedback = new EigenQt::VectorView();
         textLayout->addWidget(QVRBrakeCurrentFeedback, row, 1);
         row++;
 
         textLayout->addWidget(new QLabel("Amp temperature (C)"), row, 0);
-        QVRBrakeAmpTemperature = new vctQtWidgetDynamicVectorDoubleRead();
+        QVRBrakeAmpTemperature = new EigenQt::VectorView();
         textLayout->addWidget(QVRBrakeAmpTemperature, row, 1);
         row++;
     }
 
     if (NumberOfSUJSiJoints != 0) {
         textLayout->addWidget(new QLabel("SUJ primary (V|ADC)"), row, 0);
-        QVRSUJSiPrimaryVoltage = new vctQtWidgetDynamicVectorDoubleRead();
+        QVRSUJSiPrimaryVoltage = new EigenQt::VectorView();
         textLayout->addWidget(QVRSUJSiPrimaryVoltage, row, 1);
         row++;
 
         textLayout->addWidget(new QLabel("SUJ secondary (V|ADC)"), row, 0);
-        QVRSUJSiSecondaryVoltage = new vctQtWidgetDynamicVectorDoubleRead();
+        QVRSUJSiSecondaryVoltage = new EigenQt::VectorView();
         textLayout->addWidget(QVRSUJSiSecondaryVoltage, row, 1);
         row++;
     }
@@ -867,20 +867,20 @@ void mtsRobot1394QtWidget::setupUi(void)
     plotLeftLayout->addStretch();
 
     // plot area
-    QPlot = new vctPlot2DOpenGLQtWidget();
-    QPlot->SetBackgroundColor(Eigen::Vector3d(baseColor.redF(), baseColor.greenF(), baseColor.blueF()));
+    QPlot = new EigenQt::Plot2DWidget();
+    QPlot->setBackgroundColor(Eigen::Vector3d(baseColor.redF(), baseColor.greenF(), baseColor.blueF()));
     QPlot->resize(QPlot->sizeHint());
     QPlot->setSizePolicy(QSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding));
     plotLayout->addWidget(QPlot);
 
     // create scale and signals
-    PlotScale = QPlot->AddScale("Position");
-    QPlot->SetDisplayYRangeScale(PlotScale);
+    PlotScale = QPlot->addScale("Position");
+    QPlot->setDisplayYRangeScale(PlotScale);
     for (size_t signal = 0;
          signal < 2;
          ++signal) {
-        PlotSignals[signal] = PlotScale->AddSignal(_signals[signal]);
-        PlotSignals[signal]->SetColor(_colors[signal]);
+        PlotSignals[signal] = PlotScale->addSignal(_signals[signal]);
+        PlotSignals[signal]->setColor(_colors[signal]);
         PlotVisibleSignals[signal] = true;
     }
 
@@ -962,7 +962,7 @@ void mtsRobot1394QtWidget::UpdateRobotInfo(void)
     // actuator amplifier status
     bool ampStatusGood = ActuatorAmpStatus.all();
     if (NumberOfActuators != 0) {
-        QVWActuatorCurrentEnableEach->SetValue(ActuatorAmpStatus);
+        QVWActuatorCurrentEnableEach->setValue(ActuatorAmpStatus);
     }
     if (ampStatusGood) {
         QLAmpStatus->setText("Actuators on");
@@ -974,7 +974,7 @@ void mtsRobot1394QtWidget::UpdateRobotInfo(void)
 
     // brake amplifier status
     if (NumberOfBrakes != 0) {
-        QVWBrakeCurrentEnableEach->SetValue(BrakeAmpStatus);
+        QVWBrakeCurrentEnableEach->setValue(BrakeAmpStatus);
     }
 
     // power status
@@ -1064,12 +1064,12 @@ void mtsRobot1394QtWidget::SlotUsePotsForSafetyCheck(bool checked)
 void mtsRobot1394QtWidget::SlotPlotVisibleSignal(int index)
 {
     const bool checked = PlotCheckBoxes[index]->isChecked();
-    PlotSignals[index]->SetVisible(checked);
+    PlotSignals[index]->setVisible(checked);
     PlotVisibleSignals[index] = checked;
 }
 
 void mtsRobot1394QtWidget::SlotPlotIndex(int index)
 {
     PlotIndex = index;
-    QPlot->SetContinuousExpandYResetSlot();
+    QPlot->setContinuousExpandYResetSlot();
 }
