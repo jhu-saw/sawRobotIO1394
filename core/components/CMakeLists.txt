@@ -22,9 +22,14 @@ set (LIBRARY_OUTPUT_PATH "${CISST_BINARY_DIR}/lib") # for Python wrappers
 if (NOT DEFINED Amp1394_BUILD_SWIG)
   set (Amp1394_BUILD_SWIG ${CISST_HAS_SWIG_PYTHON} CACHE BOOL "Build Amp1394 with Python wrapper")
 endif ()
-add_subdirectory (code/Amp1394)
-set (CMAKE_PREFIX_PATH "${sawRobotIO1394_BINARY_DIR}/code/Amp1394" ${CMAKE_PREFIX_PATH})
-find_package (Amp1394 REQUIRED)
+include (FetchContent)
+FetchContent_Declare (Amp1394
+  GIT_REPOSITORY https://github.com/jhu-cisst/mechatronics-software.git
+  GIT_TAG 9aecf40864a90153a074a6973373aba10bc16751
+  GIT_SUBMODULES "")
+FetchContent_MakeAvailable (Amp1394)
+# Amp1394 currently exposes its usage requirements through its package config.
+include ("${amp1394_BINARY_DIR}/Amp1394Config.cmake")
 
 # reset catkin/ROS paths
 cisst_set_output_path ()
