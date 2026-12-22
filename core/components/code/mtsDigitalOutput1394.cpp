@@ -26,7 +26,7 @@ namespace sawRobotIO1394 {
 using namespace sawRobotIO1394;
 
 mtsDigitalOutput1394::mtsDigitalOutput1394(const cmnGenericObject & owner):
-    m_owner_services(owner.Services()),
+    m_logger(owner.Logger()),
     m_data(0),
     m_value(false)
 {
@@ -62,8 +62,7 @@ void mtsDigitalOutput1394::SetupProvidedInterface(mtsInterfaceProvided * interfa
 
 void mtsDigitalOutput1394::CheckState(void)
 {
-    std::cerr << CMN_LOG_DETAILS
-              << " --- nothing here?   Can we have outputs changed on us for no reason and we should emit event" << std::endl;
+    m_logger->warn("CheckState: nothing here? Can we have outputs changed on us for no reason and we should emit event");
 }
 
 

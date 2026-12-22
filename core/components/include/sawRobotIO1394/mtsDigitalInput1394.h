@@ -22,23 +22,9 @@ namespace sawRobotIO1394 {
 
     class CISST_EXPORT mtsDigitalInput1394 {
     public:
-        /*! Pointer on existing services.  This allows to use the class
-          name and level of detail of another class, e.g. the class that
-          owns this map.  To set the "Owner", use the method SetOwner
-          after the cmnNamedMap is constructed. */
-        const cmnClassServicesBase * m_owner_services;
-
-        /*! Method used to emulate the cmnGenericObject interface used by
-          CMN_LOG_CLASS macros. */
-        //@{
-        inline const cmnClassServicesBase * Services(void) const {
-            return this->m_owner_services;
+        inline const std::shared_ptr<spdlog::logger> & Logger(void) const {
+            return m_logger;
         }
-
-        inline cmnLogger::StreamBufType * GetLogMultiplexer(void) const {
-            return cmnLogger::GetMultiplexer();
-        }
-        //@}
 
         mtsDigitalInput1394(const cmnGenericObject & owner);
         ~mtsDigitalInput1394();
@@ -61,6 +47,7 @@ namespace sawRobotIO1394 {
         const bool & PreviousValue(void) const;
 
     protected:
+        std::shared_ptr<spdlog::logger> m_logger;
         mtsFunctionWrite m_button;    // The event function for button, will return prmEventButton
         AmpIO * m_board = nullptr;   // Board Assignment
         mtsDigitalInput1394Data * m_data = nullptr; // Internal data using AmpIO types

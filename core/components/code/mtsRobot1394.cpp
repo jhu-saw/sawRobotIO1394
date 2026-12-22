@@ -28,7 +28,7 @@
 using namespace sawRobotIO1394;
 
 mtsRobot1394::mtsRobot1394(const cmnGenericObject & owner):
-    OwnerServices(owner.Services()),
+    m_logger(owner.Logger()),
     // IO Structures
     mActuatorInfo(),
     m_unique_boards(),
@@ -63,8 +63,8 @@ bool mtsRobot1394::SetupStateTables(const size_t stateTableSize,
                                     mtsStateTable * & stateTableWrite)
 {
     if (m_state_table_read || m_state_table_write) {
-        CMN_LOG_CLASS_INIT_ERROR << "SetupStateTables: state tables have already been created for robot: "
-                                 << this->Name() << std::endl;
+        m_logger->error("SetupStateTables: state tables have already been created for robot: {}",
+                        this->Name());
         return false;
     }
 
@@ -309,16 +309,16 @@ size_t mtsRobot1394::NumberOfSUJSiJoints(void) const
 bool mtsRobot1394::SetupSUJSiStateTable(void)
 {
     if (!HasSUJSi()) {
-        CMN_LOG_CLASS_INIT_ERROR << "SetupSUJSiStateTable: SUJ-Si has not been configured for arm: "
-                                 << this->Name() << std::endl;
+        m_logger->error("SetupSUJSiStateTable: SUJ-Si has not been configured for arm: {}",
+                        this->Name());
         return false;
     }
     if (mSUJSiStateTableConfigured) {
         return true;
     }
     if (!m_state_table_read) {
-        CMN_LOG_CLASS_INIT_ERROR << "SetupSUJSiStateTable: read state table has not been created for arm: "
-                                 << this->Name() << std::endl;
+        m_logger->error("SetupSUJSiStateTable: read state table has not been created for arm: {}",
+                        this->Name());
         return false;
     }
     m_state_table_read->AddData(m_suj_si_primary_measured_js, "SUJ_Si_primary_measured_js");
@@ -332,8 +332,8 @@ bool mtsRobot1394::SetupSUJSiStateTable(void)
 void mtsRobot1394::SetupSUJSiInterface(mtsInterfaceProvided * sujSiInterface)
 {
     if (!SetupSUJSiStateTable()) {
-        CMN_LOG_CLASS_INIT_ERROR << "SetupSUJSiInterface: failed to setup SUJ-Si state table for arm: "
-                                 << this->Name() << std::endl;
+        m_logger->error("SetupSUJSiInterface: failed to setup SUJ-Si state table for arm: {}",
+                        this->Name());
         return;
     }
     sujSiInterface->AddMessageEvents();
@@ -352,43 +352,38 @@ bool mtsRobot1394::ConfigureSUJSi(const osaConfiguration1394SUJ_Si & config)
     const size_t numberOfSUJSiJoints = config.primary_measured_js.size();
 
     if (config.arm_name != this->Name()) {
-        CMN_LOG_CLASS_INIT_ERROR << "ConfigureSUJSi: configuration is for arm \""
-                                 << config.arm_name << "\" but robot is \""
-                                 << this->Name() << "\"" << std::endl;
+        m_logger->error("ConfigureSUJSi: configuration is for arm \"{}\" but robot is \"{}\"",
+                        config.arm_name, this->Name());
         return false;
     }
     if (HasSUJSi()) {
-        CMN_LOG_CLASS_INIT_ERROR << "ConfigureSUJSi: SUJ-Si has already been configured for arm: "
-                                 << this->Name() << std::endl;
+        m_logger->error("ConfigureSUJSi: SUJ-Si has already been configured for arm: {}",
+                        this->Name());
         return false;
     }
     if (m_configuration.hardware_version != osa1394::dRA1) {
-        CMN_LOG_CLASS_INIT_ERROR << "ConfigureSUJSi: SUJ-Si is only supported with dRA1 hardware for arm: "
-                                 << this->Name() << std::endl;
+        m_logger->error("ConfigureSUJSi: SUJ-Si is only supported with dRA1 hardware for arm: {}",
+                        this->Name());
         return false;
     }
     if (m_unique_boards.empty()) {
-        CMN_LOG_CLASS_INIT_ERROR << "ConfigureSUJSi: arm \"" << this->Name()
-                                 << "\" has no configured boards.  Configure the robot before adding SUJ-Si feedback."
-                                 << std::endl;
+        m_logger->error("ConfigureSUJSi: arm \"{}\" has no configured boards.  Configure the robot before adding SUJ-Si feedback.",
+                        this->Name());
         return false;
     }
     if (numberOfSUJSiJoints == 0) {
-        CMN_LOG_CLASS_INIT_ERROR << "ConfigureSUJSi: primary_measured_js must contain at least one scale/offset pair for arm: "
-                                 << this->Name() << std::endl;
+        m_logger->error("ConfigureSUJSi: primary_measured_js must contain at least one scale/offset pair for arm: {}",
+                        this->Name());
         return false;
     }
     if (numberOfSUJSiJoints > 5) {
-        CMN_LOG_CLASS_INIT_ERROR << "ConfigureSUJSi: SUJ-Si supports up to 5 joints, found "
-                                 << numberOfSUJSiJoints << " for arm: "
-                                 << this->Name() << std::endl;
+        m_logger->error("ConfigureSUJSi: SUJ-Si supports up to 5 joints, found {} for arm: {}",
+                        numberOfSUJSiJoints, this->Name());
         return false;
     }
     if (config.secondary_measured_js.size() != numberOfSUJSiJoints) {
-        CMN_LOG_CLASS_INIT_ERROR << "ConfigureSUJSi: primary_measured_js and secondary_measured_js must have the same size for arm: "
-                                 << this->Name() << ".  Found "
-                                 << numberOfSUJSiJoints << " and "
-                                 << config.secondary_measured_js.size() << std::endl;
+        m_logger->error("ConfigureSUJSi: primary_measured_js and secondary_measured_js must have the same size for arm: {}.  Found {} and {}",
+                        this->Name(), numberOfSUJSiJoints, config.secondary_measured_js.size());
         return false;
     }
 
@@ -433,8 +428,8 @@ bool mtsRobot1394::ConfigureSUJSi(const osaConfiguration1394SUJ_Si & config)
 void mtsRobot1394::Startup(void)
 {
     if (!CheckHardwareStartup()) {
-        CMN_LOG_CLASS_INIT_ERROR << "Startup: hardware validation failed for arm: "
-                                 << this->Name() << std::endl;
+        m_logger->error("Startup: hardware validation failed for arm: {}",
+                        this->Name());
         exit(EXIT_FAILURE);
     }
 
@@ -464,15 +459,15 @@ void mtsRobot1394::Startup(void)
 bool mtsRobot1394::CheckHardwareStartup(void)
 {
     if (mHwSimulation) {
-        CMN_LOG_CLASS_INIT_WARNING << "Startup: skipping hardware validation for simulated arm: "
-                                   << this->Name() << std::endl;
+        m_logger->warn("Startup: skipping hardware validation for simulated arm: {}",
+                       this->Name());
         return true;
     }
 
     bool valid = true;
     if (m_unique_boards.empty()) {
-        CMN_LOG_CLASS_INIT_ERROR << "Startup: no boards are configured for arm: "
-                                 << this->Name() << std::endl;
+        m_logger->error("Startup: no boards are configured for arm: {}",
+                        this->Name());
         return false;
     }
 
@@ -486,53 +481,39 @@ bool mtsRobot1394::CheckHardwareStartup(void)
         AmpIO * board = boardEntry.second;
         const int boardId = static_cast<int>(board->GetBoardId());
 
-        CMN_LOG_CLASS_INIT_VERBOSE << "Startup: board " << boardId
-                                   << ", hardware=" << board->GetHardwareVersionString()
-                                   << ", firmware=" << board->GetFirmwareVersion()
-                                   << std::endl;
+        m_logger->debug("Startup: board {}, hardware={}, firmware={}",
+                        boardId, board->GetHardwareVersionString(), board->GetFirmwareVersion());
 
         if (!board->ValidRead()) {
-            CMN_LOG_CLASS_INIT_ERROR << "Startup: board " << boardId
-                                     << " did not return a valid read" << std::endl;
+            m_logger->error("Startup: board {} did not return a valid read", boardId);
             valid = false;
             continue;
         }
 
         if (board->GetPowerEnable()) {
-            CMN_LOG_CLASS_INIT_WARNING << "Startup: board " << boardId
-                                       << " has motor power enabled" << std::endl;
+            m_logger->warn("Startup: board {} has motor power enabled", boardId);
         }
         if (board->GetPowerFault()) {
-            CMN_LOG_CLASS_INIT_ERROR << "Startup: board " << boardId
-                                     << " reports a power fault" << std::endl;
+            m_logger->error("Startup: board {} reports a power fault", boardId);
             valid = false;
         }
 
         for (unsigned int axis = 0; axis < board->GetNumMotors(); ++axis) {
             if (board->GetAmpEnable(axis)) {
-                CMN_LOG_CLASS_INIT_ERROR << "Startup: board " << boardId
-                                         << " amplifier " << axis
-                                         << " is enabled" << std::endl;
+                m_logger->error("Startup: board {} amplifier {} is enabled", boardId, axis);
                 valid = false;
             }
             const uint32_t faultCode = board->GetAmpFaultCode(axis);
             if (faultCode != 0) {
-                CMN_LOG_CLASS_INIT_ERROR << "Startup: board " << boardId
-                                         << " amplifier " << axis
-                                         << " reports fault code " << faultCode << std::endl;
+                m_logger->error("Startup: board {} amplifier {} reports fault code {}", boardId, axis, faultCode);
                 valid = false;
             }
             if (board->GetEncoderOverflow(axis)) {
-                CMN_LOG_CLASS_INIT_WARNING << "Startup: board " << boardId
-                                           << " encoder " << axis
-                                           << " reports an overflow" << std::endl;
+                m_logger->warn("Startup: board {} encoder {} reports an overflow", boardId, axis);
             }
             const unsigned int encoderErrors = board->GetEncoderErrorCount(axis);
             if (encoderErrors != 0) {
-                CMN_LOG_CLASS_INIT_WARNING << "Startup: board " << boardId
-                                           << " encoder " << axis
-                                           << " reports " << encoderErrors
-                                           << " invalid transitions" << std::endl;
+                m_logger->warn("Startup: board {} encoder {} reports {} invalid transitions", boardId, axis, encoderErrors);
             }
         }
 
@@ -546,32 +527,25 @@ bool mtsRobot1394::CheckHardwareStartup(void)
 
     if (mSUJSiConfigured) {
         if (!sujStatusRead) {
-            CMN_LOG_CLASS_INIT_ERROR << "Startup: SUJ-Si is configured for arm "
-                                     << this->Name()
-                                     << " but no SUJ-Si status could be read" << std::endl;
+            m_logger->error("Startup: SUJ-Si is configured for arm {} but no SUJ-Si status could be read",
+                            this->Name());
             valid = false;
         } else {
-            CMN_LOG_CLASS_INIT_VERBOSE << "Startup: SUJ-Si status for arm "
-                                       << this->Name() << ": ESSJ="
-                                       << (essjPresent ? "present" : "missing")
-                                       << ", dSIBSi="
-                                       << (dsibSiPresent ? "present" : "missing")
-                                       << ", dSIBSiZ="
-                                       << (dsibSiZPresent ? "present" : "missing")
-                                       << std::endl;
+            m_logger->debug("Startup: SUJ-Si status for arm {}: ESSJ={}, dSIBSi={}, dSIBSiZ={}",
+                            this->Name(),
+                            (essjPresent ? "present" : "missing"),
+                            (dsibSiPresent ? "present" : "missing"),
+                            (dsibSiZPresent ? "present" : "missing"));
             if (!essjPresent) {
-                CMN_LOG_CLASS_INIT_ERROR << "Startup: ESSJ board not found for arm: "
-                                         << this->Name() << std::endl;
+                m_logger->error("Startup: ESSJ board not found for arm: {}", this->Name());
                 valid = false;
             }
             if (!dsibSiPresent) {
-                CMN_LOG_CLASS_INIT_ERROR << "Startup: dSIBSi board not found for arm: "
-                                         << this->Name() << std::endl;
+                m_logger->error("Startup: dSIBSi board not found for arm: {}", this->Name());
                 valid = false;
             }
             if (!dsibSiZPresent) {
-                CMN_LOG_CLASS_INIT_ERROR << "Startup: dSIBSiZ board not found for arm: "
-                                         << this->Name() << std::endl;
+                m_logger->error("Startup: dSIBSiZ board not found for arm: {}", this->Name());
                 valid = false;
             }
         }
@@ -579,12 +553,10 @@ bool mtsRobot1394::CheckHardwareStartup(void)
         if (sujBoard != nullptr) {
             const uint8_t zBoardId = sujBoard->GetSiSUJ_Z_Id();
             if (zBoardId == BoardIO::MAX_BOARDS) {
-                CMN_LOG_CLASS_INIT_ERROR << "Startup: SUJ-Si Z-axis board ID is invalid for arm: "
-                                         << this->Name() << std::endl;
+                m_logger->error("Startup: SUJ-Si Z-axis board ID is invalid for arm: {}", this->Name());
                 valid = false;
             } else {
-                CMN_LOG_CLASS_INIT_VERBOSE << "Startup: SUJ-Si Z-axis board ID = "
-                                           << static_cast<unsigned int>(zBoardId) << std::endl;
+                m_logger->debug("Startup: SUJ-Si Z-axis board ID = {}", static_cast<unsigned int>(zBoardId));
             }
 
             const size_t numberOfSUJSiJoints = m_suj_si_configuration.primary_measured_js.size();
@@ -592,22 +564,18 @@ bool mtsRobot1394::CheckHardwareStartup(void)
                 uint16_t primary = 0;
                 uint16_t secondary = 0;
                 if (!sujBoard->GetSiSUJ_Pots(static_cast<unsigned int>(index), primary, secondary)) {
-                    CMN_LOG_CLASS_INIT_ERROR << "Startup: SUJ-Si joint " << index
-                                             << " has invalid primary or secondary potentiometer data"
-                                             << std::endl;
+                    m_logger->error("Startup: SUJ-Si joint {} has invalid primary or secondary potentiometer data", index);
                     valid = false;
                 }
             }
         }
     } else if (sujStatusRead && (essjPresent || dsibSiPresent || dsibSiZPresent)) {
-        CMN_LOG_CLASS_INIT_WARNING << "Startup: SUJ-Si hardware is present on arm "
-                                   << this->Name()
-                                   << " but no SUJ-Si configuration was loaded" << std::endl;
+        m_logger->warn("Startup: SUJ-Si hardware is present on arm {} but no SUJ-Si configuration was loaded",
+                       this->Name());
     }
 
     if (valid) {
-        CMN_LOG_CLASS_INIT_VERBOSE << "Startup: hardware validation passed for arm: "
-                                   << this->Name() << std::endl;
+        m_logger->debug("Startup: hardware validation passed for arm: {}", this->Name());
     }
     return valid;
 }
@@ -702,8 +670,8 @@ bool mtsRobot1394::CheckConfiguration(void)
 {
     if (mHwSimulation)
     {
-        CMN_LOG_CLASS_INIT_WARNING << "CheckConfiguration: skipping configuration check for simulated hardware for arm: "
-                                   << this->Name() << std::endl;
+        m_logger->warn("CheckConfiguration: skipping configuration check for simulated hardware for arm: {}",
+                       this->Name());
         return true;
     }
 
@@ -716,8 +684,8 @@ bool mtsRobot1394::CheckConfiguration(void)
             allEqual &= (first_offset == actuator.drive.current_to_bits.offset);
         }
         if (allEqual) {
-            CMN_LOG_CLASS_INIT_ERROR << "CheckConfiguration: all currents to bits offsets are equal, please calibrate the current offsets for arm: "
-                                     << this->Name() << std::endl;
+            m_logger->error("CheckConfiguration: all currents to bits offsets are equal, please calibrate the current offsets for arm: {}",
+                            this->Name());
             return false;
         }
     }
@@ -727,8 +695,8 @@ bool mtsRobot1394::CheckConfiguration(void)
         && (NumberOfActuators() == 1)
         && (m_configuration.actuators[0].potentiometer.voltage_to_position.scale == 0.0)
         && (m_configuration.actuators[0].potentiometer.voltage_to_position.offset == 0.0)) {
-        CMN_LOG_CLASS_INIT_ERROR << "CheckConfiguration: both scale and offset are set to zero, please calibrate gripper for MTM: "
-                                 << this->Name() << std::endl;
+        m_logger->error("CheckConfiguration: both scale and offset are set to zero, please calibrate gripper for MTM: {}",
+                        this->Name());
         return false;
     }
     return true;
@@ -738,26 +706,23 @@ bool mtsRobot1394::CheckConfiguration(void)
 void mtsRobot1394::LoadPotentiometerLookupTable(void)
 {
     if (m_number_of_actuators == 0) {
-        CMN_LOG_CLASS_INIT_ERROR << "LoadPotentiometerLookupTable for arm: "
-                                 << this->Name() << " must be call by Configure" << std::endl;
+        m_logger->error("LoadPotentiometerLookupTable for arm: {} must be call by Configure",
+                        this->Name());
         exit(EXIT_FAILURE);
     }
 
     // make sure the filename has the serial number in it
     // to prevent mismatch
     if (m_configuration.serial_number == "") {
-        CMN_LOG_CLASS_INIT_ERROR << "LoadPotentiometerLookupTable: the robot serial number must be defined for "
-                                 << this->Name() << std::endl;
+        m_logger->error("LoadPotentiometerLookupTable: the robot serial number must be defined for {}",
+                        this->Name());
         exit(EXIT_FAILURE);
     }
     const std::string::size_type serialNumberFound
         = m_configuration.potentiometers.lookup_table_file.find(m_configuration.serial_number);
     if (serialNumberFound == std::string::npos) {
-        CMN_LOG_CLASS_INIT_ERROR << "LoadPotentiometerLookupTable: the potentiometer lookup table file name \""
-                                 << m_configuration.potentiometers.lookup_table_file << "\" for "
-                                 << Name() << " doesn't contain the serial number ("
-                                 << m_configuration.serial_number << ").  You're likely using the wrong lookup file"
-                                 << std::endl;
+        m_logger->error("LoadPotentiometerLookupTable: the potentiometer lookup table file name \"{}\" for {} doesn't contain the serial number ({}).  You're likely using the wrong lookup file",
+                        m_configuration.potentiometers.lookup_table_file, Name(), m_configuration.serial_number);
         exit(EXIT_FAILURE);
     }
 
@@ -770,9 +735,10 @@ void mtsRobot1394::LoadPotentiometerLookupTable(void)
 
     std::string filename = path.Find(m_configuration.potentiometers.lookup_table_file);
     if (filename == "") {
-        CMN_LOG_CLASS_INIT_ERROR << "Unable to find the potentiometer lookup table file \""
-                                 << m_configuration.potentiometers.lookup_table_file << "\" for "
-                                 << Name() << " in path " << path << std::endl;
+        std::stringstream pathStream;
+        pathStream << path;
+        m_logger->error("Unable to find the potentiometer lookup table file \"{}\" for {} in path {}",
+                        m_configuration.potentiometers.lookup_table_file, Name(), pathStream.str());
         exit(EXIT_FAILURE);
     }
 
@@ -783,38 +749,32 @@ void mtsRobot1394::LoadPotentiometerLookupTable(void)
 
         jsonStream.open(filename.c_str());
         if (!jsonReader.parse(jsonStream, jsonValue)) {
-            CMN_LOG_CLASS_INIT_ERROR << "LoadPotentioneterLookupTable: error found while parsing \""
-                                     << filename << "\":"
-                                     << jsonReader.getFormattedErrorMessages();
+            m_logger->error("LoadPotentioneterLookupTable: error found while parsing \"{}\":{}",
+                            filename, jsonReader.getFormattedErrorMessages());
             exit(EXIT_FAILURE);
         }
         // check the serial number in the file
         std::string inFileSerial = jsonValue["serial"].asString();
         if (inFileSerial != m_configuration.serial_number) {
-            CMN_LOG_CLASS_INIT_ERROR << "LoadPotentiometerLookupTable: serial number found lookup table file ("
-                                     << inFileSerial << ") doesn't match the arm one ("
-                                     << m_configuration.serial_number << ")" << std::endl;
+            m_logger->error("LoadPotentiometerLookupTable: serial number found lookup table file ({}) doesn't match the arm one ({})",
+                            inFileSerial, m_configuration.serial_number);
             exit(EXIT_FAILURE);
         }
         cmnDataJSON<Eigen::MatrixXd>::DeSerializeText(mPotentiometerLookupTable, jsonValue["lookup"]);
         // make sure the table size makes sense
         if ((mPotentiometerLookupTable.rows() != (Eigen::Index)m_configuration.actuators.size())
             || (mPotentiometerLookupTable.cols() == 0)) {
-            CMN_LOG_CLASS_INIT_ERROR << "LoadPotentiometerLookupTable: size of lookup table for " << Name()
-                                     << " from " << m_configuration.potentiometers.lookup_table_file
-                                     << " doesn't match the number of actuators, found "
-                                     << mPotentiometerLookupTable.rows() << " but was expecting " << m_configuration.actuators.size()
-                                     << std::endl;
+            m_logger->error("LoadPotentiometerLookupTable: size of lookup table for {} from {} doesn't match the number of actuators, found {} but was expecting {}",
+                            Name(), m_configuration.potentiometers.lookup_table_file,
+                            mPotentiometerLookupTable.rows(), m_configuration.actuators.size());
             exit(EXIT_FAILURE);
         }
         // for logs
-        CMN_LOG_CLASS_INIT_VERBOSE << "LoadPotentiometerLookupTable: loaded potentiometer lookup table from file \""
-                                   << filename << "\" for arm " << Name()
-                                   << " (" << m_configuration.serial_number << ")" << std::endl;
+        m_logger->debug("LoadPotentiometerLookupTable: loaded potentiometer lookup table from file \"{}\" for arm {} ({})",
+                        filename, Name(), m_configuration.serial_number);
     } catch (...) {
-        CMN_LOG_CLASS_INIT_ERROR << "LoadPotentiometerLookupTable: error found while parsing \""
-                                 << m_configuration.potentiometers.lookup_table_file << "\", make sure the file is in JSON format."
-                                 << std::endl;
+        m_logger->error("LoadPotentiometerLookupTable: error found while parsing \"{}\", make sure the file is in JSON format.",
+                        m_configuration.potentiometers.lookup_table_file);
         exit(EXIT_FAILURE);
     }
 }
@@ -934,8 +894,8 @@ void mtsRobot1394::Configure(const osaRobot1394Configuration & config)
         if (m_configuration.potentiometers.lookup_table_file != "") {
             LoadPotentiometerLookupTable();
         } else {
-            CMN_LOG_CLASS_INIT_ERROR << "Configure: potentiometers.lookup_table_file is not defined for arm: "
-                                     << this->Name() << std::endl;
+            m_logger->error("Configure: potentiometers.lookup_table_file is not defined for arm: {}",
+                            this->Name());
             exit(EXIT_FAILURE);
         }
     }
@@ -1008,25 +968,23 @@ void mtsRobot1394::SetBoards(const std::vector<osaActuatorMapping> & actuatorBoa
               || (hardwareVersion == DQLA_String && m_configuration.hardware_version == osa1394::DQLA)
               || (hardwareVersion == dRA1_String && m_configuration.hardware_version == osa1394::dRA1))) {
             if (hardwareVersion == BCFG_String) {
-                CMN_LOG_CLASS_INIT_ERROR << "SetBoards: " << this->Name()
-                                         << ", hardware version query reported BCFG (boot configuration)." << std::endl
-                                         << "Maybe you just need to wait for the controller to boot or forgot to insert the SD with a valid firmware." << std::endl;
+                m_logger->error("SetBoards: {}, hardware version query reported BCFG (boot configuration).\n"
+                                "Maybe you just need to wait for the controller to boot or forgot to insert the SD with a valid firmware.",
+                                this->Name());
             } else {
-                CMN_LOG_CLASS_INIT_ERROR << "SetBoards: " << this->Name()
-                                         << ", hardware version doesn't match value from configuration file for board: " << boardCounter
-                                         << ", Id: " << static_cast<int>(board->second->GetBoardId())
-                                         << ".  Hardware found: " << board->second->GetHardwareVersionString()
-                                         << ".  Configuration file value: " << osa1394::hardware_tToString(m_configuration.hardware_version) << std::endl;
+                m_logger->error("SetBoards: {}, hardware version doesn't match value from configuration file for board: {}, Id: {}.  Hardware found: {}.  Configuration file value: {}",
+                                this->Name(), boardCounter,
+                                static_cast<int>(board->second->GetBoardId()),
+                                board->second->GetHardwareVersionString(),
+                                osa1394::hardware_tToString(m_configuration.hardware_version));
             }
             exit(EXIT_FAILURE);
         }
         // then get firmware
         uint32_t fversion = board->second->GetFirmwareVersion();
         if (fversion == 0) {
-            CMN_LOG_CLASS_INIT_ERROR << "SetBoards: " << this->Name()
-                                     << ", unable to get firmware version for board: " << boardCounter
-                                     << ", Id: " << static_cast<int>(board->second->GetBoardId())
-                                     << ".  Make sure the controller is powered and connected" << std::endl;
+            m_logger->error("SetBoards: {}, unable to get firmware version for board: {}, Id: {}.  Make sure the controller is powered and connected",
+                            this->Name(), boardCounter, static_cast<int>(board->second->GetBoardId()));
             exit(EXIT_FAILURE);
         }
         std::string serialQLA;
@@ -1050,13 +1008,10 @@ void mtsRobot1394::SetBoards(const std::vector<osaActuatorMapping> & actuatorBoa
         if (fversion > mHighestFirmWareVersion) {
             mHighestFirmWareVersion = fversion;
         }
-        CMN_LOG_CLASS_INIT_VERBOSE << "SetBoards: " << this->Name()
-                                   << ", board: " << boardCounter
-                                   << ", Id: " << static_cast<int>(board->second->GetBoardId())
-                                   << ", firmware: " << fversion
-                                   << ", FPGA serial: " << serialFPGA
-                                   << ", QLA serial: " << serialQLA
-                                   << std::endl;
+        m_logger->debug("SetBoards: {}, board: {}, Id: {}, firmware: {}, FPGA serial: {}, QLA serial: {}",
+                        this->Name(), boardCounter,
+                        static_cast<int>(board->second->GetBoardId()),
+                        fversion, serialFPGA, serialQLA);
     }
 }
 
@@ -1433,9 +1388,8 @@ void mtsRobot1394::CheckState(void)
                 }
             }
             if (fabs(*feedback) >= actual_limit) {
-                CMN_LOG_CLASS_RUN_WARNING << "CheckState: " << this->Name() << ", actuator " << index
-                                          << " power: " << *feedback
-                                          << " > limit: " << actual_limit << std::endl;
+                m_logger->warn("CheckState: {}, actuator {} power: {} > limit: {}",
+                               this->Name(), index, *feedback, actual_limit);
                 currentSafetyViolation = true;
             }
         }
@@ -1451,9 +1405,8 @@ void mtsRobot1394::CheckState(void)
                  ++limit,
                  ++index) {
             if (fabs(*feedback) >= *limit) {
-                CMN_LOG_CLASS_RUN_WARNING << "CheckState: " << this->Name() << ", brake " << index
-                                          << " power: " << *feedback
-                                          << " > limit: " << *limit << std::endl;
+                m_logger->warn("CheckState: {}, brake {} power: {} > limit: {}",
+                               this->Name(), index, *feedback, *limit);
                 currentSafetyViolation = true;
             }
         }
@@ -1497,16 +1450,14 @@ void mtsRobot1394::CheckState(void)
         {
             for (size_t index = 0; index < (size_t)mActuatorTemperature.size(); index++) {
                 if (mActuatorTemperature[index] > sawRobotIO1394::TemperatureErrorThreshold) {
-                    CMN_LOG_CLASS_RUN_ERROR << "CheckState: " << this->Name() << ", actuator " << index
-                                            << " temperature: " << mActuatorTemperature[index]
-                                            << " greater than error threshold: " << sawRobotIO1394::TemperatureErrorThreshold << std::endl;
+                    m_logger->error("CheckState: {}, actuator {} temperature: {} greater than error threshold: {}",
+                                    this->Name(), index, mActuatorTemperature[index], sawRobotIO1394::TemperatureErrorThreshold);
                     temperatureError = true;
                     temperatureTrigger = mActuatorTemperature[index];
                 } else {
                     if (mActuatorTemperature[index] > sawRobotIO1394::TemperatureWarningThreshold) {
-                        CMN_LOG_CLASS_RUN_DEBUG << "CheckState: " << this->Name() << ", actuator " << index
-                                                << " temperature: " << mActuatorTemperature[index]
-                                                << " greater than warning threshold: " << sawRobotIO1394::TemperatureWarningThreshold << std::endl;
+                        m_logger->debug("CheckState: {}, actuator {} temperature: {} greater than warning threshold: {}",
+                                        this->Name(), index, mActuatorTemperature[index], sawRobotIO1394::TemperatureWarningThreshold);
                         temperatureWarning = true;
                         temperatureTrigger = mActuatorTemperature[index];
                     }
@@ -1517,16 +1468,14 @@ void mtsRobot1394::CheckState(void)
         {
             for (size_t index = 0; index < (size_t)mBrakeTemperature.size(); index++) {
                 if (mBrakeTemperature[index] > sawRobotIO1394::TemperatureErrorThreshold) {
-                    CMN_LOG_CLASS_RUN_ERROR << "CheckState: " << this->Name() << ", brake " << index
-                                            << " temperature: " << mBrakeTemperature[index]
-                                            << " greater than error threshold: " << sawRobotIO1394::TemperatureErrorThreshold << std::endl;
+                    m_logger->error("CheckState: {}, brake {} temperature: {} greater than error threshold: {}",
+                                    this->Name(), index, mBrakeTemperature[index], sawRobotIO1394::TemperatureErrorThreshold);
                     temperatureError = true;
                     temperatureTrigger = mBrakeTemperature[index];
                 } else {
                     if (mBrakeTemperature[index] > sawRobotIO1394::TemperatureWarningThreshold) {
-                        CMN_LOG_CLASS_RUN_DEBUG << "CheckState: " << this->Name() << ", brake " << index
-                                                << " temperature: " << mBrakeTemperature[index]
-                                                << " greater than warning threshold: " << sawRobotIO1394::TemperatureWarningThreshold << std::endl;
+                        m_logger->debug("CheckState: {}, brake {} temperature: {} greater than warning threshold: {}",
+                                        this->Name(), index, mBrakeTemperature[index], sawRobotIO1394::TemperatureWarningThreshold);
                         temperatureWarning = true;
                         temperatureTrigger = mBrakeTemperature[index];
                     }
@@ -1673,9 +1622,8 @@ void mtsRobot1394::CheckState(void)
                     mInterface->SendStatus(warningMessage);
                 }
             } else {
-                CMN_LOG_CLASS_RUN_VERBOSE << "IO: " << this->Name()
-                                          << ": check between encoders and potentiomenters, recovery.  Valid pots:" << std::endl
-                                          << mPotentiometerValid << std::endl;
+                m_logger->debug("IO: {}: check between encoders and potentiomenters, recovery.  Valid pots:\n{}",
+                                this->Name(), mPotentiometerValid);
             }
         }
     }
@@ -1845,8 +1793,7 @@ void mtsRobot1394::PowerOffSequenceOnError(const bool & openSafetyRelays)
 void mtsRobot1394::Explain(void)
 {
     for (auto board : m_unique_boards) {
-        CMN_LOG_CLASS_RUN_ERROR << "Explain: " << this->Name()
-                                << " - " << board.second->ExplainSiFault() << std::endl;
+        m_logger->error("Explain: {} - {}", this->Name(), board.second->ExplainSiFault());
     }
 }
 
@@ -1855,7 +1802,7 @@ void mtsRobot1394::set_LED_pattern(const prmInputData & pattern)
 {
     if ((pattern.AnalogInputs().size() != 2)
         || (pattern.DigitalInputs().size() != 2)) {
-        CMN_LOG_CLASS_RUN_WARNING << "set_LED_pattern for " << this->Name() << " has incorrect number of values" << std::endl;
+        m_logger->warn("set_LED_pattern for {} has incorrect number of values", this->Name());
         return;
     }
     for (auto board : m_unique_boards) {

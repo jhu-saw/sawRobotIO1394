@@ -16,7 +16,7 @@
 using namespace sawRobotIO1394;
 
 mtsDallasChip1394::mtsDallasChip1394(const cmnGenericObject & owner):
-    m_owner_services(owner.Services())
+    m_logger(owner.Logger())
 {
 }
 
@@ -41,8 +41,7 @@ void mtsDallasChip1394::SetupProvidedInterface(mtsInterfaceProvided * interfaceP
 
 void mtsDallasChip1394::CheckState(void)
 {
-    std::cerr << CMN_LOG_DETAILS
-              << " --- nothing here?   Can we have outputs changed on us for no reason and we should emit event" << std::endl;
+    m_logger->warn("CheckState: nothing here? Can we have outputs changed on us for no reason and we should emit event");
 }
 
 void mtsDallasChip1394::Configure(const osaDallasChip1394Configuration & config)

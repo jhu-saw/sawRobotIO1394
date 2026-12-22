@@ -8,6 +8,7 @@
 #define _mtsRobotIO1394_h
 
 #include <chrono>
+#include <memory>
 #include <ostream>
 #include <iostream>
 #include <vector>
@@ -22,13 +23,14 @@
 
 class CISST_EXPORT mtsRobotIO1394 : public mtsTaskPeriodic {
 
-    CMN_DECLARE_SERVICES(CMN_DYNAMIC_CREATION_ONEARG, CMN_LOG_ALLOW_DEFAULT);
+    CMN_DECLARE_SERVICES(CMN_DYNAMIC_CREATION_ONEARG);
 public:
     enum { MAX_BOARDS = 16 };
 
 protected:
 
-    std::ostream * m_message_stream = nullptr; // Stream provided to the low level boards for messages, redirected to cmnLogger
+    std::unique_ptr<cmnLogStreambuf> m_message_streambuf;
+    std::ostream * m_message_stream = nullptr; // Stream provided to the low level boards for messages, redirected to cmnLog
 
     BasePort * m_port = nullptr;
     bool m_is_hw_simulated = false;

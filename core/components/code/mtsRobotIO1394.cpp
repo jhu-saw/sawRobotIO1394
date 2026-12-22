@@ -10,7 +10,7 @@
 #include <sstream>
 
 #include <cisstBuildType.h>
-#include <cisstCommon/cmnLogger.h>
+#include <cisstCommon/cmnLog.h>
 #include <cisstCommon/cmnUnits.h>
 
 #include <cisstMultiTask/mtsInterfaceProvided.h>
@@ -97,6 +97,8 @@ mtsRobotIO1394::~mtsRobotIO1394()
 
     // delete message stream
     delete m_message_stream;
+    m_message_stream = nullptr;
+    m_message_streambuf.reset();
 }
 
 void mtsRobotIO1394::SetProtocol(const std::string & protocol)
@@ -109,7 +111,7 @@ void mtsRobotIO1394::SetProtocol(const std::string & protocol)
         ok = m_port->SetProtocol(protocolType);
     }
     if (!ok) {
-        CMN_LOG_CLASS_INIT_ERROR << "mtsRobot1394::SetProtocol failed" << std::endl;
+        this->Logger()->error("mtsRobot1394::SetProtocol failed");
         exit(EXIT_FAILURE);
     }
 }
@@ -146,25 +148,25 @@ void mtsRobotIO1394::Init(const std::string & port)
     m_state_table_write->SetAutomaticAdvance(false);
 
     // create port
-    m_message_stream = new std::ostream(this->GetLogMultiplexer());
+    m_message_streambuf = std::make_unique<cmnLogStreambuf>(this->Logger(), spdlog::level::info);
+    m_message_stream = new std::ostream(m_message_streambuf.get());
     m_port = PortFactory(port.c_str(), *m_message_stream);
     if (!m_port) {
-        CMN_LOG_CLASS_INIT_ERROR << "Init: unknown port type: " << port
-                                 << ", port can be: " << std::endl
-                                 << "  - a single number (implicitly a FireWire port)" << std::endl
-                                 << "  - fw[:X] for a FireWire port" << std::endl
-                                 << "  - udp[:xx.xx.xx.xx] for raw UDP (IP is optional)"
-                                 << std::endl;
+        this->Logger()->error("Init: unknown port type: {}, port can be:\n"
+                              "  - a single number (implicitly a FireWire port)\n"
+                              "  - fw[:X] for a FireWire port\n"
+                              "  - udp[:xx.xx.xx.xx] for raw UDP (IP is optional)",
+                              port);
         exit(EXIT_FAILURE);
     }
     // test port
     if (!m_port->IsOK()) {
-        CMN_LOG_CLASS_INIT_ERROR << "Init: failed to initialize " << m_port->GetPortTypeString() << std::endl;
+        this->Logger()->error("Init: failed to initialize {}", m_port->GetPortTypeString());
         exit(EXIT_FAILURE);
     }
     // check number of port users
     if (m_port->NumberOfUsers() > 1) {
-        CMN_LOG_CLASS_INIT_ERROR << "Init: found more than one user on firewire port: " << port << std::endl;;
+        this->Logger()->error("Init: found more than one user on firewire port: {}", port);
         exit(EXIT_FAILURE);
     }
 
@@ -176,8 +178,7 @@ void mtsRobotIO1394::Init(const std::string & port)
         mainInterface->AddCommandRead(&mtsRobotIO1394::GetNumberOfBoards, this, "GetNumberOfBoards");
         mainInterface->AddCommandRead(&mtsRobotIO1394::GetNumberOfRobots, this, "GetNumberOfRobots");
     } else {
-        CMN_LOG_CLASS_INIT_ERROR << "Init: failed to create provided interface \"MainInterface\", method Init should be called only once."
-                                 << std::endl;
+        this->Logger()->error("Init: failed to create provided interface \"MainInterface\", method Init should be called only once.");
     }
 
     // At this stage, the robot interfaces and the digital input interfaces should be ready.
@@ -217,7 +218,7 @@ void mtsRobotIO1394::Init(const std::string & port)
         mConfigurationInterface->AddCommandReadState(*m_state_table_write, m_state_table_write->PeriodStats,
                                                      "period_statistics_write");
     } else {
-        CMN_LOG_CLASS_INIT_ERROR << "Configure: unable to create configuration interface." << std::endl;
+        this->Logger()->error("Configure: unable to create configuration interface.");
     }
 
     // Set callback for interval statistics
@@ -242,7 +243,7 @@ void mtsRobotIO1394::set_calibration_mode(const bool & mode)
 
 void mtsRobotIO1394::Configure(const std::string & filename)
 {
-    CMN_LOG_CLASS_INIT_VERBOSE << "Configure: configuring from " << filename << std::endl;
+    this->Logger()->debug("Configure: configuring from {}", filename);
 
     osaPort1394Configuration config;
 
@@ -253,10 +254,8 @@ void mtsRobotIO1394::Configure(const std::string & filename)
 
         json_stream.open(filename.c_str());
         if (!json_reader.parse(json_stream, json_config)) {
-            CMN_LOG_CLASS_INIT_ERROR << "Configure " << this->GetName()
-                                     << ": failed to parse configuration file \""
-                                     << filename << "\"\n"
-                                     << json_reader.getFormattedErrorMessages();
+            this->Logger()->error("Configure {}: failed to parse configuration file \"{}\"\n{}",
+                                  this->GetName(), filename, json_reader.getFormattedErrorMessages());
             exit(EXIT_FAILURE);
         }
 
@@ -268,34 +267,33 @@ void mtsRobotIO1394::Configure(const std::string & filename)
         if ((id == id_suj_si) || (id == id_suj_si_lower)) {
             const std::string version = json_config["$version"].asString();
             if (version != "1") {
-                CMN_LOG_CLASS_INIT_ERROR << "Configure: file " << filename
-                                         << " has incorrect or missing $version, found \"" << version
-                                         << "\", expected \"1\"" << std::endl;
+                this->Logger()->error("Configure: file {} has incorrect or missing $version, found \"{}\", expected \"1\"",
+                                      filename, version);
                 exit(EXIT_FAILURE);
             }
 
             osaConfiguration1394SUJ_Si sujSiConfig;
             cmnDataJSON<osaConfiguration1394SUJ_Si>::DeSerializeText(sujSiConfig, json_config);
-            CMN_LOG_CLASS_INIT_VERBOSE << "Configure " << this->GetName()
-                                       << ": content of SUJ-Si configuration file" << std::endl
-                                       << "------------ file ------------" << std::endl
-                                       << sujSiConfig
-                                       << "----------end of file --------" << std::endl;
+            {
+                std::stringstream sujStream;
+                sujStream << sujSiConfig;
+                this->Logger()->debug("Configure {}: content of SUJ-Si configuration file\n"
+                                      "------------ file ------------\n"
+                                      "{}----------end of file --------",
+                                      this->GetName(), sujStream.str());
+            }
             ConfigureSUJSi(sujSiConfig, filename);
             return;
         }
         if (id != id_expected) {
-            CMN_LOG_CLASS_INIT_ERROR << "Configure: file " << filename
-                                     << " has incorrect or missing $id, found \"" << id
-                                     << "\", expected \"" << id_expected
-                                     << "\" or \"" << id_suj_si_lower << "\"" << std::endl;
+            this->Logger()->error("Configure: file {} has incorrect or missing $id, found \"{}\", expected \"{}\" or \"{}\"",
+                                  filename, id, id_expected, id_suj_si_lower);
             exit(EXIT_FAILURE);
         }
         const std::string version = json_config["$version"].asString();
         if (version != "6") {
-            CMN_LOG_CLASS_INIT_ERROR << "Configure: file " << filename
-                                     << " has incorrect or missing $version, found \"" << version
-                                     << "\", expected \"6\"" << std::endl;
+            this->Logger()->error("Configure: file {} has incorrect or missing $version, found \"{}\", expected \"6\"",
+                                  filename, version);
             exit(EXIT_FAILURE);
         }
 
@@ -305,15 +303,18 @@ void mtsRobotIO1394::Configure(const std::string & filename)
         // using cmnData traits
         cmnDataJSON<osaPort1394Configuration>::DeSerializeText(config, json_config);
 
-        CMN_LOG_CLASS_INIT_VERBOSE << "Configure " << this->GetName()
-                                   << ": content of configuration file" << std::endl
-                                   << "------------ file ------------" << std::endl
-                                   << config
-                                   << "----------end of file --------" << std::endl;
+        {
+            std::stringstream configStream;
+            configStream << config;
+            this->Logger()->debug("Configure {}: content of configuration file\n"
+                                  "------------ file ------------\n"
+                                  "{}----------end of file --------",
+                                  this->GetName(), configStream.str());
+        }
 
     } catch (std::exception & e) {
-        CMN_LOG_CLASS_INIT_ERROR << "Configure " << this->GetName() << ": parsing file \""
-                                 << filename << "\", got error: " << e.what() << std::endl;
+        this->Logger()->error("Configure {}: parsing file \"{}\", got error: {}",
+                              this->GetName(), filename, e.what());
         exit(EXIT_FAILURE);
     }
 
@@ -327,21 +328,19 @@ void mtsRobotIO1394::Configure(const std::string & filename)
         // Check the configuration if needed
         if (!m_skip_configuration_check) {
             if (!robot->CheckConfiguration()) {
-                CMN_LOG_CLASS_INIT_ERROR << "Configure: error in configuration file \""
-                                         << filename << "\" for robot \""
-                                         << robot->Name() << "\"" << std::endl;
+                this->Logger()->error("Configure: error in configuration file \"{}\" for robot \"{}\"",
+                                      filename, robot->Name());
                 exit(EXIT_FAILURE);
             }
         }
         // Set up the cisstMultiTask interfaces
         if (!this->SetupRobot(robot)) {
-            CMN_LOG_CLASS_INIT_ERROR << "Configure: unable to setup interface(s) for robot \""
-                                     << robot->Name() << "\"" << std::endl;
+            this->Logger()->error("Configure: unable to setup interface(s) for robot \"{}\"",
+                                  robot->Name());
             delete robot;
         } else {
             AddRobot(robot);
-            CMN_LOG_CLASS_INIT_VERBOSE << "Configure: added robot \""
-                                       << robot->Name() << "\"" << std::endl;
+            this->Logger()->debug("Configure: added robot \"{}\"", robot->Name());
 
         }
     }
@@ -406,39 +405,34 @@ void mtsRobotIO1394::ConfigureSUJSi(const sawRobotIO1394::osaConfiguration1394SU
         for (const auto & robot : m_robots) {
             message << " " << robot->Name();
         }
-        CMN_LOG_CLASS_INIT_ERROR << message.str() << std::endl;
+        this->Logger()->error("{}", message.str());
         exit(EXIT_FAILURE);
     }
 
     mtsRobot1394 * robot = robotIterator->second;
     if (config.serial_number != "") {
         if (config.serial_number != robot->SerialNumber()) {
-            CMN_LOG_CLASS_INIT_ERROR << "ConfigureSUJSi: file \"" << filename
-                                     << "\" references arm \"" << config.arm_name
-                                     << "\" with serial number \"" << config.serial_number
-                                     << "\" but that arm was configured with serial number \""
-                                     << robot->SerialNumber() << "\"" << std::endl;
+            this->Logger()->error("ConfigureSUJSi: file \"{}\" references arm \"{}\" with serial number \"{}\" but that arm was configured with serial number \"{}\"",
+                                  filename, config.arm_name, config.serial_number, robot->SerialNumber());
             exit(EXIT_FAILURE);
         }
     }
     if (!robot->ConfigureSUJSi(config)) {
-        CMN_LOG_CLASS_INIT_ERROR << "ConfigureSUJSi: error in configuration file \""
-                                 << filename << "\" for robot \""
-                                 << robot->Name() << "\"" << std::endl;
+        this->Logger()->error("ConfigureSUJSi: error in configuration file \"{}\" for robot \"{}\"",
+                              filename, robot->Name());
         exit(EXIT_FAILURE);
     }
 
     const std::string sujSiInterfaceName = robot->Name() + "_SUJ_Si";
     mtsInterfaceProvided * sujSiInterface = this->AddInterfaceProvided(sujSiInterfaceName);
     if (!sujSiInterface) {
-        CMN_LOG_CLASS_INIT_ERROR << "ConfigureSUJSi: failed to create provided interface \""
-                                 << sujSiInterfaceName << "\"" << std::endl;
+        this->Logger()->error("ConfigureSUJSi: failed to create provided interface \"{}\"",
+                              sujSiInterfaceName);
         exit(EXIT_FAILURE);
     }
     robot->SetupSUJSiInterface(sujSiInterface);
-    CMN_LOG_CLASS_INIT_VERBOSE << "ConfigureSUJSi: added interface \""
-                               << sujSiInterfaceName << "\" for robot \""
-                               << robot->Name() << "\"" << std::endl;
+    this->Logger()->debug("ConfigureSUJSi: added interface \"{}\" for robot \"{}\"",
+                          sujSiInterfaceName, robot->Name());
 }
 
 bool mtsRobotIO1394::SetupRobot(mtsRobot1394 * robot)
@@ -449,7 +443,7 @@ bool mtsRobotIO1394::SetupRobot(mtsRobot1394 * robot)
     // Configure StateTable for this Robot
     if (!robot->SetupStateTables(2000, // hard coded number of elements in state tables
                                  stateTableRead, stateTableWrite)) {
-        CMN_LOG_CLASS_INIT_ERROR << "SetupRobot: unable to setup state tables" << std::endl;
+        this->Logger()->error("SetupRobot: unable to setup state tables");
         return false;
     }
 
@@ -460,8 +454,8 @@ bool mtsRobotIO1394::SetupRobot(mtsRobot1394 * robot)
     // Ensure all names from XML Config file are UNIQUE!
     mtsInterfaceProvided * robotInterface = this->AddInterfaceProvided(robot->Name());
     if (!robotInterface) {
-        CMN_LOG_CLASS_INIT_ERROR << "SetupRobot: failed to create robot interface \""
-                                 << robot->Name() << "\", do we have multiple robots with the same name?" << std::endl;
+        this->Logger()->error("SetupRobot: failed to create robot interface \"{}\", do we have multiple robots with the same name?",
+                              robot->Name());
         return false;
     }
     // we show statistics for the whole component using the main state table
@@ -585,10 +579,10 @@ void mtsRobotIO1394::PostRead(void)
         try {
             robot->CheckState();
         } catch (std::exception & e) {
-            CMN_LOG_CLASS_RUN_ERROR << "PostRead: " << robot->Name() << ": standard exception \"" << e.what() << "\"" << std::endl;
+            this->Logger()->error("PostRead: {}: standard exception \"{}\"", robot->Name(), e.what());
             robot->mInterface->SendError("PostRead: " + robot->Name() + ", " + e.what());
         } catch (...) {
-            CMN_LOG_CLASS_RUN_ERROR << "PostRead: " << robot->Name() << ": unknown exception" << std::endl;
+            this->Logger()->error("PostRead: {}: unknown exception", robot->Name());
             robot->mInterface->SendError("PostRead: unknown exception: " + robot->Name());
         }
         robot->AdvanceReadStateTable();
@@ -644,7 +638,7 @@ void mtsRobotIO1394::Run(void)
         message = this->Name + ": unknown exception";
     }
     if (gotException) {
-        CMN_LOG_CLASS_RUN_ERROR << "Run: port read, " << message << std::endl;
+        this->Logger()->error("Run: port read, {}", message);
         // Trigger robot events
         for (auto & robot : m_robots) {
             robot->mInterface->SendError(message);
@@ -979,10 +973,10 @@ bool mtsRobotIO1394::CheckFirmwareVersions(void)
                 << "----------------------------------------------------" << std::endl;
         if (fatal) {
             std::cerr << message.str();
-            CMN_LOG_CLASS_INIT_ERROR << message.str();
+            this->Logger()->error("{}", message.str());
             exit(EXIT_FAILURE);
         } else {
-            CMN_LOG_CLASS_INIT_WARNING << message.str();
+            this->Logger()->warn("{}", message.str());
         }
     }
     return !fatal;

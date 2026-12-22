@@ -60,8 +60,7 @@ void mtsRobotIO1394QtWidgetFactory::BuildWidgets(void)
     BuildWidgetsCalled = true;
 
     if (!RobotConfigureInterface->GetConnectedInterface()) {
-        CMN_LOG_CLASS_INIT_ERROR << "Startup: unable to connect to configuration interface"
-                                 << std::endl;
+        this->Logger()->error("Startup: unable to connect to configuration interface");
         return;
     }
 
@@ -73,7 +72,7 @@ void mtsRobotIO1394QtWidgetFactory::BuildWidgets(void)
         RobotNames.resize(NumberOfRobots);
         NumberOfActuatorsPerRobot.resize(NumberOfRobots);
     } else {
-        CMN_LOG_CLASS_INIT_ERROR << "BuildWidgets: no robot found" << std::endl;
+        this->Logger()->error("BuildWidgets: no robot found");
     }
 
     mtsManagerLocal * componentManager = mtsManagerLocal::GetInstance();
@@ -125,6 +124,6 @@ void mtsRobotIO1394QtWidgetFactory::BuildWidgets(void)
                                       NameOfRobotIO1394, DigitalInputNames[i]);
         }
     } else {
-        CMN_LOG_CLASS_INIT_WARNING << "BuildWidgets: no digital input found" << std::endl;
+        this->Logger()->warn("BuildWidgets: no digital input found");
     }
 }

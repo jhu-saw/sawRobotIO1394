@@ -92,17 +92,16 @@ void mtsRobot1394QtWidget::Init(void)
 
 void mtsRobot1394QtWidget::Configure(const std::string &filename)
 {
-    CMN_LOG_CLASS_INIT_VERBOSE << "Configure: " << filename << std::endl;
+    this->Logger()->debug("Configure: {}", filename);
 }
 
 void mtsRobot1394QtWidget::Startup(void)
 {
-    CMN_LOG_CLASS_INIT_VERBOSE << "Startup" << std::endl;
+    this->Logger()->debug("Startup");
     Eigen::VectorXd actuatorCurrentMax(this->NumberOfActuators);
     mtsExecutionResult result = Robot.GetActuatorCurrentMax(actuatorCurrentMax);
     if (!result) {
-        CMN_LOG_CLASS_INIT_ERROR << "Startup: Robot interface isn't connected properly, unable to get actuator current max.  Function call returned: "
-                                 << result << std::endl;
+        this->Logger()->error("Startup: Robot interface isn't connected properly, unable to get actuator current max.  Function call returned: {}", result);
     } else {
         // convert to mA
         actuatorCurrentMax *= 1000.0;
@@ -113,8 +112,7 @@ void mtsRobot1394QtWidget::Startup(void)
     prmConfigurationJoint jointConfig;
     result = Robot.configuration_js(jointConfig);
     if (!result) {
-        CMN_LOG_CLASS_INIT_ERROR << "Startup: Robot interface isn't connected properly, unable to get joint configuration.  Function call returned: "
-                                 << result << std::endl;
+        this->Logger()->error("Startup: Robot interface isn't connected properly, unable to get joint configuration.  Function call returned: {}", result);
         UnitFactor.setZero(0.0);
     } else {
         // set unitFactor
@@ -138,8 +136,7 @@ void mtsRobot1394QtWidget::Startup(void)
     // get serial number
     result = Robot.GetSerialNumber(SerialNumber);
     if (!result) {
-        CMN_LOG_CLASS_INIT_ERROR << "Startup: Robot interface isn't connected properly, unable to get serial number.  Function call returned: "
-                                 << result << std::endl;
+        this->Logger()->error("Startup: Robot interface isn't connected properly, unable to get serial number.  Function call returned: {}", result);
     }
     QLSerialNumber->setText(QString(SerialNumber.c_str()));
 
@@ -315,7 +312,7 @@ void mtsRobot1394QtWidget::SlotResetEncodersAll()
     Eigen::VectorXd newEncoderValues = Eigen::VectorXd::Zero(NumberOfActuators);
     mtsExecutionResult result = Robot.SetEncoderPosition(newEncoderValues);
     if (!result.IsOK()) {
-        CMN_LOG_CLASS_RUN_WARNING << "SlotResetEncodersAll: command failed \"" << result << "\"" << std::endl;
+        this->Logger()->warn("SlotResetEncodersAll: command failed \"{}\"", result);
      }
 }
 
@@ -330,7 +327,7 @@ void mtsRobot1394QtWidget::SlotBiasEncodersAll()
 
     mtsExecutionResult result = Robot.BiasEncoder(1000);
     if (!result.IsOK()) {
-        CMN_LOG_CLASS_RUN_WARNING << "SlotBiasEncodersAll: command failed \"" << result << "\"" << std::endl;
+        this->Logger()->warn("SlotBiasEncodersAll: command failed \"{}\"", result);
     }
 }
 
@@ -345,8 +342,7 @@ void mtsRobot1394QtWidget::SlotWatchdogPeriod(void)
     WatchdogPeriodInSeconds = period_ms * cmn_ms;
     mtsExecutionResult result = Robot.SetWatchdogPeriod(WatchdogPeriodInSeconds);
     if(!result.IsOK()){
-        CMN_LOG_CLASS_RUN_WARNING << "SlotWatchdogPeriod: command failed \""
-                                  << result << "\"" << std::endl;
+        this->Logger()->warn("SlotWatchdogPeriod: command failed \"{}\"", result);
     }
 }
 
@@ -1044,7 +1040,7 @@ void mtsRobot1394QtWidget::SlotUsePotsForSafetyCheck(bool checked)
 {
     mtsExecutionResult result = Robot.UsePotsForSafetyCheck(checked);
     if (!result.IsOK()) {
-        CMN_LOG_CLASS_RUN_WARNING << "SlotUsePotsForSafetyCheck: command failed \"" << result << "\"" << std::endl;
+        this->Logger()->warn("SlotUsePotsForSafetyCheck: command failed \"{}\"", result);
     }
 }
 

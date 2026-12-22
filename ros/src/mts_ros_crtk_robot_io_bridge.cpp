@@ -58,8 +58,7 @@ void mts_ros_crtk_robot_io_bridge::bridge_all(void)
     already_bridged = true;
 
     if (!m_configuration_interface->GetConnectedInterface()) {
-        CMN_LOG_CLASS_INIT_ERROR << "Startup: unable to connect to configuration interface"
-                                 << std::endl;
+        this->Logger()->error("Startup: unable to connect to configuration interface");
         return;
     }
 

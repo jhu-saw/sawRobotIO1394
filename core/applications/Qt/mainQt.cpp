@@ -20,9 +20,8 @@
 int main(int argc, char ** argv)
 {
     // log configuration
-    cmnLogger::SetMask(CMN_LOG_ALLOW_ALL);
-    cmnLogger::SetMaskDefaultLog(CMN_LOG_ALLOW_ALL);
-    cmnLogger::AddChannel(std::cerr, CMN_LOG_ALLOW_ERRORS_AND_WARNINGS);
+    cmnLog::SetLevel(spdlog::level::trace);
+    cmnLog::AddStdErr(spdlog::level::warn);
 
 
     // parse options
@@ -101,7 +100,7 @@ int main(int argc, char ** argv)
 
     // custom user components
     if (!componentManager->ConfigureJSON(managerConfig)) {
-        CMN_LOG_INIT_ERROR << "Configure: failed to configure component-manager, check cisstLog for error messages" << std::endl;
+        cmnLog::Logger()->error("Configure: failed to configure component-manager, check cisstLog for error messages");
         return -1;
     }
 
@@ -121,7 +120,7 @@ int main(int argc, char ** argv)
     delete robotIO;
 
     // stop all logs
-    cmnLogger::Kill();
+    cmnLog::Shutdown();
 
     return 0;
 }

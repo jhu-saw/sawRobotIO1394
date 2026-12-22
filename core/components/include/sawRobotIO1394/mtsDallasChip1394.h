@@ -21,23 +21,9 @@ namespace sawRobotIO1394 {
 
     class CISST_EXPORT mtsDallasChip1394 {
     public:
-        /*! Pointer on existing services.  This allows to use the class
-          name and level of detail of another class, e.g. the class that
-          owns this map.  To set the "Owner", use the method SetOwner
-          after the cmnNamedMap is constructed. */
-        const cmnClassServicesBase * m_owner_services;
-
-        /*! Method used to emulate the cmnGenericObject interface used by
-          CMN_LOG_CLASS macros. */
-        //@{
-        inline const cmnClassServicesBase * Services(void) const {
-            return this->m_owner_services;
+        inline const std::shared_ptr<spdlog::logger> & Logger(void) const {
+            return m_logger;
         }
-
-        inline cmnLogger::StreamBufType * GetLogMultiplexer(void) const {
-            return cmnLogger::GetMultiplexer();
-        }
-        //@}
 
         mtsDallasChip1394(const cmnGenericObject & owner);
         ~mtsDallasChip1394();
@@ -63,6 +49,7 @@ namespace sawRobotIO1394 {
 
 
     protected:
+        std::shared_ptr<spdlog::logger> m_logger;
         void TriggerToolTypeEvent(const unsigned int & model,
                                   const unsigned int & version,
                                   const std::string & name);

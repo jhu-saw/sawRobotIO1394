@@ -12,7 +12,7 @@
 
 class CISST_EXPORT mts_ros_crtk_robot_io_bridge: public mtsComponent
 {
-    CMN_DECLARE_SERVICES(CMN_NO_DYNAMIC_CREATION, CMN_LOG_ALLOW_DEFAULT);
+    CMN_DECLARE_SERVICES(CMN_NO_DYNAMIC_CREATION);
 
 public:
     mts_ros_crtk_robot_io_bridge(const std::string & name,

@@ -28,7 +28,7 @@ namespace sawRobotIO1394 {
 using namespace sawRobotIO1394;
 
 mtsDigitalInput1394::mtsDigitalInput1394(const cmnGenericObject & owner):
-    m_owner_services(owner.Services())
+    m_logger(owner.Logger())
 {
     m_data = new mtsDigitalInput1394Data;
 
