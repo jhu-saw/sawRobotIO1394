@@ -733,8 +733,8 @@ void mtsRobot1394::LoadPotentiometerLookupTable(void)
     }
     path.Add(std::filesystem::current_path(), cmnSearchPath::Position::TAIL);
 
-    std::string filename = path.Find(m_configuration.potentiometers.lookup_table_file);
-    if (filename == "") {
+    std::filesystem::path filename = path.Find(m_configuration.potentiometers.lookup_table_file);
+    if (filename.empty()) {
         std::stringstream pathStream;
         pathStream << path;
         m_logger->error("Unable to find the potentiometer lookup table file \"{}\" for {} in path {}",
@@ -747,7 +747,7 @@ void mtsRobot1394::LoadPotentiometerLookupTable(void)
         Json::Value jsonValue;
         Json::Reader jsonReader;
 
-        jsonStream.open(filename.c_str());
+        jsonStream.open(filename);
         if (!jsonReader.parse(jsonStream, jsonValue)) {
             m_logger->error("LoadPotentioneterLookupTable: error found while parsing \"{}\":{}",
                             filename, jsonReader.getFormattedErrorMessages());
