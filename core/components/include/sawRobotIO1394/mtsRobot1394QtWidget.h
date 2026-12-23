@@ -83,6 +83,9 @@ protected:
     bool DirectControl;
     bool PlotMode;
     int TimerPeriodInMilliseconds;
+    static constexpr int PlotSamplePeriodInMilliseconds = 10;
+    int DisplayTimerId = 0;
+    int PlotTimerId = 0;
     double WatchdogPeriodInSeconds;
     size_t WatchdogCounter;
 

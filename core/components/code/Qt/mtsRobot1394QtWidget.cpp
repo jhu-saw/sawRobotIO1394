@@ -17,6 +17,7 @@
 #include <QDoubleSpinBox>
 #include <QPushButton>
 #include <QSignalMapper>
+#include <QTimerEvent>
 
 // project include
 #include <sawRobotIO1394/mtsRobot1394QtWidget.h>
@@ -87,7 +88,8 @@ void mtsRobot1394QtWidget::Init(void)
     SetupCisstInterface();
     setupUi();
 
-    startTimer(TimerPeriodInMilliseconds); // ms
+    DisplayTimerId = startTimer(TimerPeriodInMilliseconds); // ms
+    PlotTimerId = startTimer(PlotSamplePeriodInMilliseconds, Qt::PreciseTimer);
 }
 
 void mtsRobot1394QtWidget::Configure(const std::string &filename)
@@ -356,8 +358,26 @@ void mtsRobot1394QtWidget::SlotBrakeRelease(void)
     Robot.BrakeRelease();
 }
 
-void mtsRobot1394QtWidget::timerEvent(QTimerEvent * CMN_UNUSED(event))
+void mtsRobot1394QtWidget::timerEvent(QTimerEvent * event)
 {
+    // plot is sampled faster than the display is refreshed
+    if (event->timerId() == PlotTimerId) {
+        bool plotValid = false;
+        if (PlotMode && !this->isHidden() && (NumberOfActuators != 0)) {
+            Robot.IsValid(plotValid);
+        }
+        if (plotValid) {
+            prmStateJoint plotActuator, plotPot;
+            Robot.measured_js(plotActuator);
+            PlotSignals[0]->appendPoint(Eigen::Vector2d(plotActuator.Timestamp(),
+                                             plotActuator.Position()[PlotIndex] * UnitFactor[PlotIndex]));
+            Robot.pot_measured_js(plotPot);
+            PlotSignals[1]->appendPoint(Eigen::Vector2d(plotPot.Timestamp(),
+                                             plotPot.Position()[PlotIndex] * UnitFactor[PlotIndex]));
+        }
+        return;
+    }
+
     ProcessQueuedEvents();
 
     // make sure we should update the display
@@ -424,12 +444,6 @@ void mtsRobot1394QtWidget::timerEvent(QTimerEvent * CMN_UNUSED(event))
 
     QMIntervalStatistics->SetValue(IntervalStatistics);
     if (PlotMode) {
-        Robot.measured_js(ActuatorStateJoint);
-        PlotSignals[0]->appendPoint(Eigen::Vector2d(ActuatorStateJoint.Timestamp(),
-                                         ActuatorStateJoint.Position()[PlotIndex] * UnitFactor[PlotIndex]));
-        Robot.pot_measured_js(PotentiometersPosition);
-        PlotSignals[1]->appendPoint(Eigen::Vector2d(PotentiometersPosition.Timestamp(),
-                                         PotentiometersPosition.Position()[PlotIndex] * UnitFactor[PlotIndex]));
         QPlot->update();
     } else {
         if (NumberOfActuators != 0) {
@@ -851,6 +865,9 @@ void mtsRobot1394QtWidget::setupUi(void)
 
     // plot area
     QPlot = new EigenQt::Plot2DWidget();
+    // One minute of history at 100 Hz, showing the latest ten seconds.
+    QPlot->setHistoryDuration(60.0, 100.0);
+    QPlot->setLiveWindowDuration(10.0);
     QPlot->setBackgroundColor(Eigen::Vector3d(baseColor.redF(), baseColor.greenF(), baseColor.blueF()));
     QPlot->resize(QPlot->sizeHint());
     QPlot->setSizePolicy(QSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding));
