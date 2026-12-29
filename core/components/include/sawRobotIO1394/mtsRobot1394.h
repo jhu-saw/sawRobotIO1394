@@ -7,6 +7,7 @@
 #ifndef _mtsRobot1394_h
 #define _mtsRobot1394_h
 
+#include <cisstCommon/cmnLog.h>
 #include <chrono>
 #include <cisstMultiTask/mtsFunctionWrite.h>
 #include <cisstMultiTask/mtsStateTable.h>
@@ -34,7 +35,7 @@ namespace sawRobotIO1394 {
             return m_logger;
         }
 
-        mtsRobot1394(const cmnGenericObject & owner);
+        explicit mtsRobot1394(std::shared_ptr<spdlog::logger> logger);
         ~mtsRobot1394();
 
         void LoadPotentiometerLookupTable(void);

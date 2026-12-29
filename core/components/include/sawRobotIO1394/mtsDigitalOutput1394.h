@@ -7,6 +7,7 @@
 #ifndef _mtsDigitalOutput1394_h
 #define _mtsDigitalOutput1394_h
 
+#include <cisstCommon/cmnLog.h>
 #include <cisstParameterTypes/prmEventButton.h>
 #include <sawRobotIO1394/osaConfiguration1394.h>
 
@@ -25,7 +26,7 @@ namespace sawRobotIO1394 {
             return m_logger;
         }
 
-        mtsDigitalOutput1394(const cmnGenericObject & owner);
+        explicit mtsDigitalOutput1394(std::shared_ptr<spdlog::logger> logger);
         ~mtsDigitalOutput1394();
 
         void SetupStateTable(mtsStateTable & stateTable);

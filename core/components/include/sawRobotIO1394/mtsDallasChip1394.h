@@ -7,6 +7,7 @@
 #ifndef _mtsDallasChip1394_h
 #define _mtsDallasChip1394_h
 
+#include <cisstCommon/cmnLog.h>
 #include <cisstMultiTask/mtsForwardDeclarations.h>
 #include <cisstMultiTask/mtsFunctionWrite.h>
 #include <cisstParameterTypes/prmEventButton.h>
@@ -25,7 +26,7 @@ namespace sawRobotIO1394 {
             return m_logger;
         }
 
-        mtsDallasChip1394(const cmnGenericObject & owner);
+        explicit mtsDallasChip1394(std::shared_ptr<spdlog::logger> logger);
         ~mtsDallasChip1394();
 
         const std::string ToolTypeUndefined = "UNDEFINED";

@@ -4,6 +4,8 @@
 // Authors: Anton Deguet
 // Created on: 2019-05-23
 
+#include <utility>
+
 #include <cisstMultiTask/mtsInterfaceProvided.h>
 #include <cisstMultiTask/mtsStateTable.h>
 #include <cisstParameterTypes/prmEventButton.h>
@@ -15,8 +17,8 @@
 
 using namespace sawRobotIO1394;
 
-mtsDallasChip1394::mtsDallasChip1394(const cmnGenericObject & owner):
-    m_logger(owner.Logger())
+mtsDallasChip1394::mtsDallasChip1394(std::shared_ptr<spdlog::logger> logger):
+    m_logger(std::move(logger))
 {
 }
 

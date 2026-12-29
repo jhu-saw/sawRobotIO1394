@@ -4,6 +4,8 @@
 // Authors: Zihan Chen, Peter Kazanzides, Anton Deguet
 // Created on: 2011-06-10
 
+#include <utility>
+
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -27,8 +29,8 @@
 
 using namespace sawRobotIO1394;
 
-mtsRobot1394::mtsRobot1394(const cmnGenericObject & owner):
-    m_logger(owner.Logger()),
+mtsRobot1394::mtsRobot1394(std::shared_ptr<spdlog::logger> logger):
+    m_logger(std::move(logger)),
     // IO Structures
     mActuatorInfo(),
     m_unique_boards(),

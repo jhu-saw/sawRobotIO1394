@@ -4,6 +4,8 @@
 // Authors: Anton Deguet
 // Created on: 2014-11-06
 
+#include <utility>
+
 #include <cisstMultiTask/mtsInterfaceProvided.h>
 #include <cisstMultiTask/mtsStateTable.h>
 #include <cisstParameterTypes/prmEventButton.h>
@@ -25,8 +27,8 @@ namespace sawRobotIO1394 {
 
 using namespace sawRobotIO1394;
 
-mtsDigitalOutput1394::mtsDigitalOutput1394(const cmnGenericObject & owner):
-    m_logger(owner.Logger()),
+mtsDigitalOutput1394::mtsDigitalOutput1394(std::shared_ptr<spdlog::logger> logger):
+    m_logger(std::move(logger)),
     m_data(0),
     m_value(false)
 {
